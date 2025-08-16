@@ -1,0 +1,7 @@
+mypy==1.17.1
+ruff==0.12.8
+exifread==3.3.2
+ffmpeg-python==0.2.0
+fire==0.7.0
+tqdm==4.67.1
+natsort==8.4.0
