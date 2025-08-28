@@ -8,6 +8,8 @@ from typing import Literal
 
 from natsort import natsorted
 
+from exif_sort.utils.logger import logger
+
 HashAlgorithm = Literal['md5', 'sha1', 'sha224', 'sha256', 'sha384', 'sha512']
 
 
@@ -20,7 +22,16 @@ def copy_file(src: str, dst: str) -> None:
     shutil.copy2(src, dst)
 
 
-def list_all_files(folder: str, sorted: bool = False) -> list[str]:
+def list_files(folder: str, sorted: bool = False) -> list[str]:
+    """Return a list of all file paths inside the folder (non-recursively)."""
+    files = [f.name for f in os.scandir(folder) if f.is_file()]
+
+    if sorted:
+        files = natsorted(files)
+    return files
+
+
+def list_files_recursively(folder: str, sorted: bool = False) -> list[str]:
     """Return a list of all file paths inside the folder, recursively."""
     all_files = []
     for dirpath, _, filenames in os.walk(folder):
@@ -55,3 +66,20 @@ def hash_file(path: str, algorithm: HashAlgorithm = 'sha256', tiny: bool = False
         return base64.urlsafe_b64encode(hash_func.digest()[:4]).decode("utf-8").strip("=")
 
     return hash_func.hexdigest()
+
+
+def remove_folder(folder: str, warning: bool = True) -> None:
+    """Remove folder."""
+    if os.path.isdir(folder):
+        shutil.rmtree(folder, ignore_errors=True)
+    elif warning:
+        logger.warning(f"Folder {folder} doesn't exist")
+
+
+def create_new_folder(folder: str, clean_cache: bool = True) -> None:
+    """Create a new folder. Optionally, the folder can be cleaned if it already exists."""
+    if clean_cache:
+        remove_folder(folder, warning=False)
+        os.makedirs(folder)
+    else:
+        os.makedirs(folder, exist_ok=True)

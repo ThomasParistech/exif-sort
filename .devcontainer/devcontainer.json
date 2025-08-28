@@ -33,6 +33,11 @@
             "source": "/root/.cache/pip",
             "target": "/root/.cache/pip",
             "type": "bind"
+        },
+        {
+            "source": "/media/${localEnv:USER}",
+            "target": "/media",
+            "type": "bind"
         }
     ],
     "remoteUser": "dock"

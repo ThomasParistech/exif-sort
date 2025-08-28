@@ -8,36 +8,18 @@ This script organizes media files into an output folder according to:
 - Special folders for unhandled types, unknown dates, and screenshots
 """
 import os
-import shutil
 from datetime import datetime
 from typing import Literal
 
 from tqdm import tqdm
 
-from exif_sort.file import change_extension
-from exif_sort.file import copy_file
-from exif_sort.file import list_all_files
-from exif_sort.metadata import get_media_datetime
-from exif_sort.metadata import MediaType
-
-
-def datetime_to_french_month(dt: datetime) -> str:
-    """Return the French month string (with leading number) for a given datetime."""
-    mois_dict = {
-        1: "01_Janvier",
-        2: "02_Février",
-        3: "03_Mars",
-        4: "04_Avril",
-        5: "05_Mai",
-        6: "06_Juin",
-        7: "07_Juillet",
-        8: "08_Août",
-        9: "09_Septembre",
-        10: "10_Octobre",
-        11: "11_Novembre",
-        12: "12_Décembre"
-    }
-    return mois_dict[dt.month]
+from exif_sort.utils.file import change_extension
+from exif_sort.utils.file import copy_file
+from exif_sort.utils.file import list_files_recursively
+from exif_sort.utils.logger import logger
+from exif_sort.utils.media_path import MediaPath
+from exif_sort.utils.metadata import get_media_datetime
+from exif_sort.utils.metadata import MediaType
 
 
 def save_timed_media(output_folder: str,
@@ -45,24 +27,9 @@ def save_timed_media(output_folder: str,
                      dt: datetime,
                      media_type: Literal[MediaType.IMAGE, MediaType.VIDEO]) -> None:
     """Save a media file into the output folder using its timestamp and type."""
-    month_folder = os.path.join(output_folder, str(dt.year), datetime_to_french_month(dt))
-    os.makedirs(month_folder, exist_ok=True)
-
     _, ext = os.path.splitext(path)
-    prefix = media_type.name.lower()
-    clean_dt = dt.strftime("%Y_%m_%d-%Hh%Mm%Ss")
-    basename = f"{prefix}_{clean_dt}"
-
-    out_path = os.path.join(month_folder, f"{basename}{ext}")
-
-    # Add a letter suffix if the file already exists
-    k = 0
-    while os.path.exists(out_path):
-        suffix = chr(ord('a') + k)
-        out_path = os.path.join(month_folder, f"{basename}_{suffix}{ext}")
-        k += 1
-
-    shutil.copy(path, out_path)
+    out_path = MediaPath.generate_unique_media_path(output_folder, dt, media_type, ext)
+    copy_file(path, out_path)
 
 
 def main(input_folder: str,
@@ -85,15 +52,15 @@ def main(input_folder: str,
     """
     assert os.path.isdir(input_folder), "Input folder does not exist"
     assert not os.path.isdir(output_folder), "Clean output folder before running"
-    filepaths = list_all_files(input_folder, sorted=True)
-    print(f"Found {len(filepaths)} media files in {input_folder}")
+    filepaths = list_files_recursively(input_folder, sorted=True)
+    logger.info(f"Found {len(filepaths)} media files in {input_folder}")
 
     # Ignore live video linked to HEIC images
     filepaths = [path
                  for path in filepaths
                  if path == change_extension(path, ".HEIC")
                  or change_extension(path, ".HEIC") not in filepaths]
-    print(f"After filtering out HEIC live videos, there remains {len(filepaths)} media files")
+    logger.info(f"After filtering out HEIC live videos, there remains {len(filepaths)} media files")
 
     # Copy files to the output folder
     os.makedirs(output_folder, exist_ok=False)
