@@ -5,3 +5,5 @@ ffmpeg-python==0.2.0
 fire==0.7.0
 tqdm==4.67.1
 natsort==8.4.0
+imagehash==4.3.2
+pytest==8.4.1
